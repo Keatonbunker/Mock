@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trial Dive | AMTA Mock Trial Krillion Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ocean: {
+              950: '#06101E',
+              900: '#0D1C31',
+              800: '#152844',
+              700: '#1E3A5F'
+            },
+            krill: {
+              cyan: '#38BDF8',
+              teal: '#2DD4BF',
+              gold: '#F59E0B',
+              coral: '#FB7185'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #06101E;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12) 0%, transparent 55%),
+        linear-gradient(180deg, #06101E 0%, #040B14 100%);
+      color: #F1F5F9;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .card-panel {
+      background: #0D1C31;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 12px 32px rgba(2, 6, 15, 0.55);
+    }
+
+    .sub-panel {
+      background: rgba(6, 16, 30, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .depth-ladder-track {
+      background: linear-gradient(
+        180deg,
+        rgba(56, 189, 248, 0.16) 0%,
+        rgba(45, 212, 191, 0.16) 20%,
+        rgba(96, 165, 250, 0.18) 40%,
+        rgba(192, 132, 252, 0.2) 60%,
+        rgba(245, 158, 11, 0.24) 80%,
+        rgba(16, 185, 129, 0.3) 100%
+      );
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-8px); }
+      36% { transform: translateX(8px); }
+      54% { transform: translateX(-6px); }
+      72% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shakeWrong 0.38s ease-in-out;
+    }
+
+    @keyframes krillFloat {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50% { transform: translateY(-4px) rotate(4deg); }
+    }
+    .krill-bob {
+      animation: krillFloat 2.1s ease-in-out infinite;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #06101E; }
+    ::-webkit-scrollbar-thumb { background: #1E3A5F; border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-400 selection:text-slate-950">
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl border border-sky-400/50 bg-ocean-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl">
+    <div class="flex items-center gap-2.5">
+      <i id="toast-icon" class="fa-solid fa-circle-info text-sky-400"></i>
+      <span id="toast-msg" class="font-medium">Notification</span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 border-b border-sky-400/15 bg-ocean-950/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-teal-400 flex items-center justify-center text-slate-950 shadow-md">
+          <i class="fa-solid fa-shrimp text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">TRIAL DIVE</h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-400/15 border border-sky-400/30 text-sky-300">
+              Krillion Mode
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Active Case: <span id="header-case-title" class="text-amber-400 font-semibold">Estate of Ali Alekri v. MG&amp;E</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Navigation & Audio -->
+      <div class="flex items-center gap-2">
+        <button id="sound-toggle-btn" onclick="toggleSound()" title="Toggle Sound Effects"
+          class="px-3 py-2 rounded-xl sub-panel hover:border-sky-400/40 text-xs font-semibold text-slate-300 transition flex items-center gap-1.5">
+          <i id="sound-icon" class="fa-solid fa-volume-high text-sky-400"></i>
+          <span class="hidden sm:inline" id="sound-text">SFX On</span>
+        </button>
+
+        <nav class="flex rounded-xl bg-ocean-900 p-1 border border-slate-700/60" aria-label="Primary Tabs">
+          <button id="nav-dive" onclick="switchTab('dive')"
+            class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-sky-400 text-slate-950 shadow">
+            <i class="fa-solid fa-shrimp mr-1.5"></i>Dive
+          </button>
+          <button id="nav-edit" onclick="switchTab('edit')"
+            class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition">
+            <i class="fa-solid fa-pen-to-square mr-1.5"></i>Edit Prompts
+          </button>
+          <button id="nav-share" onclick="switchTab('share')"
+            class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition">
+            <i class="fa-solid fa-share-nodes mr-1.5"></i>Share &amp; Export
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- =====================================================================
+         TAB 1: KRILLION TRIAL DIVE GAMEPLAY
+         ===================================================================== -->
+    <section id="tab-dive" class="space-y-6">
+
+      <!-- SUPER SIMPLE FULL-SCREEN START LANDING -->
+      <div id="screen-lobby" class="min-h-[78vh] flex flex-col items-center justify-center text-center px-4 animate-enter">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 to-teal-400 flex items-center justify-center text-slate-950 shadow-xl mb-6 krill-bob">
+          <i class="fa-solid fa-shrimp text-3xl"></i>
+        </div>
+        <h2 class="text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
+          TRIAL DIVE
+        </h2>
+        <p id="lobby-case-name" class="text-sm sm:text-base text-amber-400 font-semibold mt-2 mb-8">
+          Estate of Ali Alekri v. MG&amp;E
+        </p>
+        <button onclick="startDive()"
+          class="px-12 py-5 rounded-2xl bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 font-extrabold text-lg sm:text-xl tracking-wide shadow-2xl transition transform hover:-translate-y-0.5">
+          <i class="fa-solid fa-gavel mr-2.5"></i>Call the case to order
+        </button>
+      </div>
+
+      <!-- ACTIVE GAMEPLAY & RESULTS WRAPPER (HIDDEN ON START SCREEN) -->
+      <div id="game-arena-wrapper" class="hidden space-y-6">
+
+        <!-- Score & Depth HUD -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="card-panel rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Depth</p>
+              <p id="hud-depth" class="font-mono text-xl sm:text-2xl font-extrabold text-sky-400 mt-0.5">0 m</p>
+            </div>
+            <i class="fa-solid fa-water text-sky-400/60 text-lg"></i>
+          </div>
+
+          <div class="card-panel rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Dive Score</p>
+              <p id="hud-points" class="font-mono text-xl sm:text-2xl font-extrabold text-amber-400 mt-0.5">0 / 700</p>
+            </div>
+            <i class="fa-solid fa-star text-amber-400/60 text-lg"></i>
+          </div>
+
+          <div class="card-panel rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Prompt</p>
+              <p id="hud-progress" class="font-mono text-xl sm:text-2xl font-extrabold text-teal-400 mt-0.5">0 / 7</p>
+            </div>
+            <i class="fa-solid fa-list-check text-teal-400/60 text-lg"></i>
+          </div>
+
+          <div class="card-panel rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Best Depth</p>
+              <p id="hud-best" class="font-mono text-xl sm:text-2xl font-extrabold text-rose-400 mt-0.5">0 m</p>
+            </div>
+            <i class="fa-solid fa-trophy text-rose-400/60 text-lg"></i>
+          </div>
+        </div>
+
+        <!-- Two-Column Arena: Left Depth Ladder + Right Prompt Box -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+          <!-- LEFT: 6 MOCK TRIAL DEPTH TIERS -->
+          <aside class="lg:col-span-4 card-panel rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                  <i class="fa-solid fa-arrows-down-to-line mr-1.5"></i>Mock Trial Depth Ladder
+                </h2>
+                <span class="text-[11px] text-slate-400 font-medium">Rarer = Deeper</span>
+              </div>
+
+              <div class="relative rounded-2xl depth-ladder-track p-3 overflow-hidden">
+                <!-- Animated Diving Krill Marker -->
+                <div id="krill-marker"
+                  class="absolute right-2.5 z-20 transition-all duration-700 ease-out flex items-center gap-1.5 pointer-events-none"
+                  style="top: 6%;">
+                  <span id="krill-pill" class="px-2 py-0.5 rounded-full bg-ocean-950/90 border border-sky-400/50 text-[10px] font-mono font-bold text-sky-300 shadow">
+                    Surface
+                  </span>
+                  <div class="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-slate-950 flex items-center justify-center shadow-md krill-bob">
+                    <i class="fa-solid fa-shrimp text-xs"></i>
+                  </div>
+                </div>
+
+                <!-- 6 Depth Tiers -->
+                <div class="space-y-2 relative z-10 pr-24">
+                  <div id="ladder-tier-1" class="sub-panel rounded-xl px-3 py-2 transition-all">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-sky-300">1. Opening</span>
+                      <span class="text-[11px] font-mono font-bold text-slate-200">100 m &bull; 10p</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400">Surface Facts</p>
+                  </div>
+
+                  <div id="ladder-tier-2" class="sub-panel rounded-xl px-3 py-2 transition-all">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-teal-300">2. Plaintiff Case</span>
+                      <span class="text-[11px] font-mono font-bold text-slate-200">300 m &bull; 15p</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400">Case-in-Chief</p>
+                  </div>
+
+                  <div id="ladder-tier-3" class="sub-panel rounded-xl px-3 py-2 transition-all">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-blue-300">3. Defense Case</span>
+                      <span class="text-[11px] font-mono font-bold text-slate-200">600 m &bull; 30p</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400">Rebuttal &amp; Defense</p>
+                  </div>
+
+                  <div id="ladder-tier-4" class="sub-panel rounded-xl px-3 py-2 transition-all">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-purple-300">4. Closings</span>
+                      <span class="text-[11px] font-mono font-bold text-slate-200">850 m &bull; 60p</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400">Cross &amp; Synthesis</p>
+                  </div>
+
+                  <div id="ladder-tier-5" class="sub-panel rounded-xl px-3 py-2 transition-all">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-amber-300">5. Judge Feedback</span>
+                      <span class="text-[11px] font-mono font-bold text-slate-200">1,000 m &bull; 85p</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400">Deep Record Cuts</p>
+                  </div>
+
+                  <div id="ladder-tier-6" class="sub-panel rounded-xl px-3 py-2 transition-all border-emerald-400/40 bg-emerald-950/30">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-emerald-300">6. All Clear</span>
+                      <span class="text-[11px] font-mono font-bold text-emerald-200">1,500 m &bull; 100p</span>
+                    </div>
+                    <p class="text-[10px] text-emerald-300/80 font-medium">Ultra-Rare Packet Cuts</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-700/50 text-[11px] text-slate-400 space-y-1">
+              <p><strong class="text-slate-200">Rule:</strong> Type <span class="text-sky-300 font-semibold">one</span> valid answer per prompt before the 25s timer runs out.</p>
+              <p><strong class="text-slate-200">Penalty:</strong> Unrecognized guesses shake the input and cost <span class="text-rose-400 font-semibold">-1.5s</span>.</p>
+            </div>
+          </aside>
+
+          <!-- RIGHT: ACTIVE PROMPT / ANSWER SHEET -->
+          <div class="lg:col-span-8 flex flex-col">
+
+            <!-- SCREEN B: ACTIVE TYPING PROMPT -->
+            <div id="screen-active" class="hidden card-panel rounded-2xl p-6 sm:p-8 flex-1 flex flex-col justify-between space-y-6 animate-enter">
+              <!-- Prompt Counter & 25s Clock -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <span id="prompt-badge" class="px-3 py-1 rounded-lg sub-panel text-sky-300 font-mono text-xs font-bold uppercase">
+                    Prompt 1 of 7
+                  </span>
+
+                  <div class="flex items-center gap-2">
+                    <span id="penalty-badge" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-mono font-bold">
+                      -1.5s
+                    </span>
+                    <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl sub-panel">
+                      <i class="fa-solid fa-stopwatch text-amber-400 text-sm"></i>
+                      <span id="timer-text" class="font-mono text-base font-extrabold text-white">25.0s</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="w-full h-2.5 rounded-full bg-ocean-950 overflow-hidden border border-slate-700/60">
+                  <div id="timer-bar" class="h-full bg-gradient-to-r from-teal-400 via-sky-400 to-amber-400 transition-all duration-75" style="width: 100%;"></div>
+                </div>
+              </div>
+
+              <!-- Question Prompt -->
+              <div class="my-auto py-3 text-center space-y-2.5">
+                <p class="text-xs uppercase tracking-widest text-teal-400 font-bold">
+                  Open-Ended Case Prompt
+                </p>
+                <h2 id="active-prompt-text" class="text-xl sm:text-3xl font-extrabold text-white leading-snug max-w-2xl mx-auto">
+                  Prompt text loads here
+                </h2>
+              </div>
+
+              <!-- Input Box -->
+              <div id="guess-box-container" class="space-y-2.5">
+                <form onsubmit="submitGuess(event)" class="flex flex-col sm:flex-row gap-3">
+                  <div id="guess-input-wrap" class="flex-1">
+                    <input id="guess-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                      placeholder="Type one answer and press Enter..."
+                      class="w-full rounded-xl bg-ocean-950 border-2 border-slate-700 focus:border-sky-400 focus:outline-none px-4 py-4 text-base sm:text-lg text-white placeholder-slate-500 font-medium transition" />
+                  </div>
+                  <button type="submit"
+                    class="px-7 py-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-sm tracking-wider transition flex items-center justify-center gap-2">
+                    <span>LOCK IN</span>
+                    <i class="fa-solid fa-arrow-turn-down rotate-90"></i>
+                  </button>
+                </form>
+
+                <div class="flex items-center justify-between text-xs px-1">
+                  <span id="guess-error-msg" class="text-rose-400 font-semibold min-h-[18px]"></span>
+                  <button type="button" onclick="passPrompt()" class="text-slate-400 hover:text-slate-200 underline">
+                    Pass / Surface (0 m)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Post-Answer Reveal Drawer -->
+              <div id="reveal-card" class="hidden rounded-2xl border p-5 space-y-4 animate-enter">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-center gap-3.5">
+                    <div id="reveal-icon-box" class="w-12 h-12 rounded-xl flex items-center justify-center text-xl flex-shrink-0">
+                      <i class="fa-solid fa-shrimp"></i>
+                    </div>
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span id="reveal-tier-badge" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider">
+                          Tier 5: Judge Feedback
+                        </span>
+                        <span id="reveal-krillion-tag" class="text-xs text-slate-400 font-medium">
+                          (One in a Krillion)
+                        </span>
+                      </div>
+                      <h3 id="reveal-answer-title" class="text-lg sm:text-xl font-bold text-white mt-1">
+                        Matched Answer
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div class="text-left sm:text-right">
+                    <p id="reveal-depth-text" class="font-mono text-2xl font-extrabold text-sky-400">+1,000 m</p>
+                    <p id="reveal-pts-text" class="text-xs font-bold text-amber-400">+100 pts</p>
+                  </div>
+                </div>
+
+                <p id="reveal-note-text" class="text-xs sm:text-sm text-slate-200 sub-panel rounded-xl p-3">
+                  Context note
+                </p>
+
+                <div class="flex justify-end">
+                  <button id="next-btn" onclick="nextPrompt()"
+                    class="w-full sm:w-auto px-7 py-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wider transition">
+                    NEXT PROMPT <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- SCREEN C: DIVE SUMMARY & 6-TIER ANSWER SHEET -->
+            <div id="screen-summary" class="hidden card-panel rounded-2xl p-6 sm:p-8 space-y-6 animate-enter">
+              <div class="text-center space-y-2 pb-5 border-b border-slate-700/60">
+                <span class="inline-block px-3 py-1 rounded-full sub-panel text-sky-300 text-xs font-bold uppercase tracking-widest">
+                  Dive Complete &bull; 7 Prompts
+                </span>
+                <h2 id="summary-rank-title" class="text-2xl sm:text-4xl font-extrabold text-amber-400">
+                  All-American Closer
+                </h2>
+                <p id="summary-rank-desc" class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
+                  Summary description
+                </p>
+
+                <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto pt-3">
+                  <div class="sub-panel rounded-xl p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Total Depth</p>
+                    <p id="summary-depth" class="font-mono text-xl sm:text-2xl font-extrabold text-sky-400 mt-0.5">0 m</p>
+                  </div>
+                  <div class="sub-panel rounded-xl p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Total Score</p>
+                    <p id="summary-pts" class="font-mono text-xl sm:text-2xl font-extrabold text-amber-400 mt-0.5">0 / 700</p>
+                  </div>
+                  <div class="sub-panel rounded-xl p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Deepest Tier</p>
+                    <p id="summary-deepest" class="text-sm sm:text-base font-extrabold text-teal-400 mt-1.5">Opening</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="startDive()"
+                  class="px-7 py-3 rounded-xl bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wider transition">
+                  <i class="fa-solid fa-rotate-right mr-1.5"></i>DIVE AGAIN
+                </button>
+                <button onclick="copyScorecard()"
+                  class="px-5 py-3 rounded-xl sub-panel hover:border-sky-400/50 text-slate-200 font-bold text-xs uppercase tracking-wider transition">
+                  <i class="fa-solid fa-copy mr-1.5"></i>Copy Scorecard
+                </button>
+              </div>
+
+              <!-- Full 6-Tier Answer Sheet -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm sm:text-base font-bold text-white">
+                    <i class="fa-solid fa-book-open text-amber-400 mr-2"></i>Dive Answer Sheet (Click any prompt to see all 6 tiers)
+                  </h3>
+                  <button onclick="toggleAllSheets()" class="text-xs text-sky-400 hover:underline font-semibold">
+                    Expand / Collapse All
+                  </button>
+                </div>
+                <div id="answer-sheet-container" class="space-y-2.5"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 2: DIRECT VISUAL PROMPT & TIER EDITOR
+         ===================================================================== -->
+    <section id="tab-edit" class="hidden space-y-6 animate-enter">
+      
+      <!-- Top Case Header & Reset -->
+      <div class="card-panel rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex-1">
+          <label for="edit-case-title" class="block text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-1">
+            Case Packet Title (Auto-Saved)
+          </label>
+          <input id="edit-case-title" type="text" oninput="updateCaseTitle(this.value)"
+            class="w-full max-w-lg rounded-xl bg-ocean-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-sm font-semibold text-white" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="createNewPrompt()"
+            class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs uppercase tracking-wider transition">
+            <i class="fa-solid fa-plus mr-1.5"></i>New Prompt
+          </button>
+          <button onclick="switchTab('share')"
+            class="px-4 py-2.5 rounded-xl bg-teal-400/20 border border-teal-400/40 hover:bg-teal-400/30 text-teal-300 font-bold text-xs uppercase tracking-wider transition">
+            <i class="fa-solid fa-download mr-1.5"></i>Download Edited HTML
+          </button>
+          <button onclick="resetDeckToDefault()"
+            class="px-3.5 py-2.5 rounded-xl sub-panel hover:border-rose-400/50 text-slate-400 hover:text-rose-300 font-semibold text-xs transition">
+            Reset Default MG&amp;E
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Pane Editor: Left Prompt List + Right Live Tier Answer Editor -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Clickable List of Prompts -->
+        <div class="lg:col-span-4 card-panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+              Prompts (<span id="editor-prompt-count">7</span>)
+            </h2>
+            <span class="text-[11px] text-slate-400">Click to edit</span>
+          </div>
+
+          <div id="editor-prompt-list" class="space-y-2 max-h-[680px] overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Right: Selected Prompt Inspector -->
+        <div class="lg:col-span-8 card-panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="flex items-start justify-between gap-3 border-b border-slate-700/60 pb-4">
+            <div>
+              <span id="editor-active-label" class="text-[11px] font-mono uppercase tracking-wider text-sky-400 font-bold">
+                Editing Prompt #1
+              </span>
+              <h3 class="text-lg font-extrabold text-white mt-0.5">Edit Question &amp; 6-Tier Answers</h3>
+            </div>
+            <button onclick="deleteSelectedPrompt()"
+              class="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 hover:bg-rose-500/25 text-rose-300 text-xs font-bold transition">
+              <i class="fa-solid fa-trash-can mr-1.5"></i>Delete Prompt
+            </button>
+          </div>
+
+          <!-- Question Text -->
+          <div class="grid grid-cols-1 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Open-Ended Question Prompt</label>
+              <input id="editor-prompt-text" type="text" oninput="updateSelectedPromptMeta()"
+                class="w-full rounded-xl bg-ocean-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-sm text-white font-medium" />
+            </div>
+          </div>
+
+          <!-- Add New Answer Form -->
+          <div class="sub-panel rounded-xl p-4 space-y-3">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-teal-300">
+              <i class="fa-solid fa-plus-circle mr-1.5"></i>Add Accepted Answer to This Prompt
+            </p>
+            <form onsubmit="addAnswerToSelectedPrompt(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-5">
+                <input id="new-ans-input" type="text" required placeholder="Answer | Alias1 | Alias2"
+                  class="w-full rounded-lg bg-ocean-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3 py-2 text-xs text-white" />
+              </div>
+              <div class="sm:col-span-3">
+                <select id="new-ans-tier"
+                  class="w-full rounded-lg bg-ocean-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-2.5 py-2 text-xs text-white font-semibold">
+                  <option value="1">1. Opening (100m)</option>
+                  <option value="2">2. Plaintiff (300m)</option>
+                  <option value="3">3. Defense (600m)</option>
+                  <option value="4">4. Closings (850m)</option>
+                  <option value="5">5. Judge Feedback (1000m)</option>
+                  <option value="6">6. All Clear (1500m)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-4 flex gap-2">
+                <input id="new-ans-note" type="text" placeholder="Optional packet note..."
+                  class="w-full rounded-lg bg-ocean-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3 py-2 text-xs text-slate-300" />
+                <button type="submit"
+                  class="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs whitespace-nowrap transition">
+                  Add
+                </button>
+              </div>
+            </form>
+            <p class="text-[11px] text-slate-400">
+              Tip: Separate accepted nicknames or abbreviations with <code class="text-sky-300">|</code> (for example: <code class="text-amber-300">Emerson Brock | Brock | Dr. Brock</code>).
+            </p>
+          </div>
+
+          <!-- 6 Tier Buckets with Removable Pills -->
+          <div id="editor-tiers-container" class="space-y-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: SHARE & EXPORT (STANDALONE HTML DOWNLOAD + DIRECT CODE GUIDE)
+         ===================================================================== -->
+    <section id="tab-share" class="hidden space-y-6 animate-enter">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: 1-Click Standalone HTML Download & Share Links -->
+        <div class="lg:col-span-7 card-panel rounded-2xl p-6 space-y-5">
+          <div class="border-b border-slate-700/60 pb-4">
+            <h2 class="text-xl font-extrabold text-white">
+              <i class="fa-solid fa-file-arrow-down text-sky-400 mr-2"></i>Export &amp; Share Your Custom Game
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Every change you make in <strong>Edit Prompts</strong> is saved automatically in your browser. Use the options below to save a permanent file or send it to teammates.
+            </p>
+          </div>
+
+          <!-- Option 1: Download Standalone HTML -->
+          <div class="sub-panel rounded-xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-400/20 text-teal-300">Recommended</span>
+                <h3 class="text-base font-bold text-white mt-1">1. Download Updated Standalone HTML File</h3>
+                <p class="text-xs text-slate-400 mt-1">
+                  Generates a brand-new <code class="text-sky-300">trial_dive.html</code> file with all your custom prompts baked directly into <code class="text-amber-300">DEFAULT_PROMPTS</code>. Host it on GitHub Pages, Netlify, or open it offline anywhere.
+                </p>
+              </div>
+            </div>
+            <button onclick="downloadBakedHTML()"
+              class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 font-extrabold text-xs uppercase tracking-wider transition">
+              <i class="fa-solid fa-download mr-1.5"></i>Download Updated trial_dive.html
+            </button>
+          </div>
+
+          <!-- Option 2: Shareable URL -->
+          <div class="sub-panel rounded-xl p-4 space-y-3">
+            <h3 class="text-base font-bold text-white">2. Copy 1-Click Shareable Link</h3>
+            <p class="text-xs text-slate-400">
+              Encodes your entire custom prompt deck into the URL hash (<code class="text-sky-300">#deck=...</code>) so teammates load your exact questions immediately once hosted online.
+            </p>
+            <div id="hosted-base-wrap" class="hidden space-y-1.5">
+              <label for="hosted-base-url" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                Your Hosted Web Address (e.g., GitHub Pages or Netlify URL)
+              </label>
+              <input id="hosted-base-url" type="url" oninput="refreshSharePreview()"
+                placeholder="https://yourusername.github.io/trial-dive/trial_dive.html"
+                class="w-full rounded-xl bg-ocean-950 border border-amber-400/50 px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="share-url-box" type="text" readonly placeholder="Click Generate & Copy URL..."
+                class="flex-1 rounded-xl bg-ocean-950 border border-slate-700 px-3 py-2 text-xs font-mono text-slate-200 focus:border-sky-400 focus:outline-none" />
+              <button onclick="copyShareableLink()"
+                class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs uppercase tracking-wider whitespace-nowrap transition">
+                <i class="fa-solid fa-link mr-1.5"></i>Copy Shareable URL
+              </button>
+            </div>
+            <div id="share-url-warning" class="hidden rounded-lg border border-amber-400/40 bg-amber-950/30 p-3 text-[11px] text-amber-200 leading-relaxed space-y-1"></div>
+          </div>
+
+          <!-- Option 3: Base64 Code Import/Export -->
+          <div class="sub-panel rounded-xl p-4 space-y-3">
+            <h3 class="text-base font-bold text-white">3. Base64 Deck Code (Import / Export)</h3>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="share-b64-box" type="text" placeholder="Click Export to generate code, or paste a teammate's code here..."
+                class="flex-1 rounded-xl bg-ocean-950 border border-slate-700 px-3 py-2 text-xs font-mono text-slate-200 focus:border-sky-400 focus:outline-none" />
+              <button onclick="exportBase64()"
+                class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs uppercase">
+                Export Code
+              </button>
+              <button onclick="importBase64()"
+                class="px-4 py-2 rounded-xl sub-panel hover:border-teal-400/50 text-teal-300 font-bold text-xs uppercase">
+                Import Code
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: How to Edit the HTML File Directly in Any Text Editor -->
+        <div class="lg:col-span-5 card-panel rounded-2xl p-6 space-y-4">
+          <h3 class="text-lg font-extrabold text-amber-400">
+            <i class="fa-solid fa-code mr-2"></i>How to Edit the HTML File Directly
+          </h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Prefer editing in VS Code, Notepad, TextEdit, or directly on GitHub? Every question and answer lives in a clean JavaScript array at the very top of the <code class="text-sky-300">&lt;script&gt;</code> section:
+          </p>
+
+          <ol class="list-decimal list-inside space-y-2 text-xs text-slate-300">
+            <li>Open <code class="text-sky-300">trial_dive.html</code> in any text editor or GitHub file editor.</li>
+            <li>Search for <code class="text-amber-300 font-mono">const DEFAULT_PROMPTS = [</code> near the start of the script.</li>
+            <li>Edit any <code class="text-sky-300">prompt</code> string or add objects to its <code class="text-sky-300">answers</code> array using <code class="text-teal-300">tier: 1</code> (Opening) through <code class="text-emerald-300">tier: 6</code> (All Clear).</li>
+            <li>Save the file and refresh your browser!</li>
+          </ol>
+
+          <div class="rounded-xl bg-ocean-950 border border-slate-700/80 p-3.5 overflow-x-auto">
+<pre class="text-[11px] font-mono text-slate-300 leading-relaxed"><span class="text-slate-500">// Example entry inside DEFAULT_PROMPTS:</span>
+{
+  <span class="text-sky-300">prompt</span>: <span class="text-amber-300">"Name a witness in the case"</span>,
+  <span class="text-sky-300">answers</span>: [
+    {
+      <span class="text-sky-300">label</span>: <span class="text-amber-300">"Emerson Brock"</span>,
+      <span class="text-sky-300">aliases</span>: [<span class="text-amber-300">"brock"</span>, <span class="text-amber-300">"dr brock"</span>],
+      <span class="text-sky-300">tier</span>: <span class="text-teal-300">2</span>, <span class="text-slate-500">// 1=Open, 2=Plf, 3=Def, 4=Close, 5=Judge, 6=All Clear</span>
+      <span class="text-sky-300">note</span>: <span class="text-amber-300">"Plaintiff utility expert"</span>
+    }
+  ]
+}</pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // [DIRECT FILE EDITING SECTION]
+    // You can edit CASE_TITLE and DEFAULT_PROMPTS right here in any text editor!
+    // Tiers: 1 = Opening (100m), 2 = Plaintiff Case (300m),
+    //        3 = Defense Case (600m), 4 = Closings (850m),
+    //        5 = Judge Feedback (1000m), 6 = All Clear (1500m)
+    // =========================================================================
+    const DEFAULT_CASE_TITLE = "Estate of Ali Alekri v. MG&E";
+
+    const DEFAULT_PROMPTS = [
+      {
+        prompt: "Name a witness or mentioned individual in the case",
+        answers: [
+          { label: "Aggie Stackhouse", aliases: ["aggie stackhouse", "stackhouse", "aggie"], tier: 1, note: "Opening-tier named individual in the MG&E case record." },
+          { label: "Prescott", aliases: ["prescott", "officer prescott", "nat prescott", "dr prescott"], tier: 1, note: "Opening-tier named individual in the case record." },
+          { label: "Weaver", aliases: ["weaver", "officer weaver", "charlie weaver"], tier: 1, note: "Responding police officer who documented scene conditions." },
+          { label: "Morgan Jacob", aliases: ["morgan jacob", "morgan", "jacob"], tier: 1, note: "Opening-tier named individual in the case record." },
+          { label: "Finley Grey", aliases: ["finley grey", "finley gray", "grey", "gray", "finley"], tier: 1, note: "Defense witness testifying on MG&E operations and telemetry." },
+          { label: "Sage Every", aliases: ["sage every", "sage everly", "sage", "every", "everly"], tier: 1, note: "Opening-tier named individual in the case record." },
+          { label: "Yamal", aliases: ["yamal", "eden yamal", "witness yamal"], tier: 2, note: "Plaintiff-tier individual referenced in the case packet." },
+          { label: "Brock", aliases: ["brock", "emerson brock", "emerson"], tier: 2, note: "Plaintiff utility expert testifying on response times and UROC § 8.2." },
+          { label: "Alsaffar", aliases: ["alsaffar", "laurie alsaffar", "witness alsaffar"], tier: 2, note: "Plaintiff-tier individual referenced in the case packet." },
+          { label: "Parker Rose", aliases: ["parker rose", "parker", "rose"], tier: 2, note: "Plaintiff-tier individual referenced in the case packet." },
+          { label: "Jarvis Owens", aliases: ["jarvis owens", "owens", "jarvis"], tier: 2, note: "Plaintiff-tier individual referenced in the case packet." },
+          { label: "Weber", aliases: ["weber", "d weber", "investigator weber", "witness weber"], tier: 3, note: "Defense-tier individual in the MG&E case record." },
+          { label: "Ali Alekri", aliases: ["ali alekri", "alekri", "ali", "estate of ali alekri"], tier: 3, note: "Decedent whose estate brings the wrongful death action against MG&E." },
+          { label: "Bobby K", aliases: ["bobby k", "bobby k.", "mcgregor", "bobby mcgregor", "bobby"], tier: 3, note: "Defense-tier individual (also referenced as Mcgregor)." },
+          { label: "Otto Haaland", aliases: ["otto haaland", "haaland", "otto"], tier: 4, note: "Closings-tier deep cut individual in the record." },
+          { label: "Coby Ackerman", aliases: ["coby ackerman", "ackerman", "coby"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Maya Buckley", aliases: ["maya buckley", "buckley", "maya"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Elijah Bullie", aliases: ["elijah bullie", "bullie", "elijah"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Ethan Donovan", aliases: ["ethan donovan", "donovan", "ethan"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Isabella Kelly", aliases: ["isabella kelly", "kelly", "isabella"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Jack Martinez", aliases: ["jack martinez", "martinez", "jack"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "A.J. Palacios", aliases: ["a.j. palacios", "aj palacios", "palacios", "a.j.", "aj"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Leena Saif", aliases: ["leena saif", "saif", "leena"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Ryan Sanghavi", aliases: ["ryan sanghavi", "sanghavi", "ryan"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Emberlynn St. Hilaire", aliases: ["emberlynn st. hilaire", "emberlynn st hilaire", "st. hilaire", "st hilaire", "emberlynn"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Isabelle Townley", aliases: ["isabelle townley", "townley", "isabelle"], tier: 4, note: "Named Rapid River Valley victim in the case record." },
+          { label: "Stella Chiari", aliases: ["stella chiari", "chiari", "stella"], tier: 4, note: "Closings-tier deep cut individual in the packet." },
+          { label: "Adam Hornstock", aliases: ["adam hornstock", "hornstock", "adam"], tier: 4, note: "Closings-tier deep cut individual in the packet." },
+          { label: "Andreas Bobb", aliases: ["andreas bobb", "bobb", "andreas"], tier: 4, note: "Closings-tier deep cut individual in the packet." },
+          { label: "M. Newsom", aliases: ["m. newsom", "m newsom", "newsom", "max newsom"], tier: 5, note: "Judge Feedback-tier obscure individual in the packet." },
+          { label: "S Harish", aliases: ["s harish", "s. harish", "harish", "sonika harish"], tier: 5, note: "Judge Feedback-tier obscure individual in the packet." },
+          { label: "Kaden Carr", aliases: ["kaden carr", "carr", "kaden"], tier: 5, note: "Judge Feedback-tier obscure individual in the packet." },
+          { label: "Etinosa Ogbomo", aliases: ["etinosa ogbomo", "ogbomo", "etinosa"], tier: 5, note: "Judge Feedback-tier obscure individual in the packet." },
+          { label: "Marcus", aliases: ["marcus"], tier: 6, note: "Landon Norris's Brother" }
+        ]
+      },
+      {
+        prompt: "Name a job, title, or credential held by someone in the case",
+        answers: [
+          { label: "Medical Student (MSUCOM)", aliases: ["medical student", "med student", "third-year medical student"], tier: 1, note: "Landon Norris and Eden Yamal at Midlands State University College of Medicine." },
+          { label: "Police Officer / Lead Investigator", aliases: ["police officer", "officer", "lead investigator", "cop"], tier: 1, note: "Officer Charlie Weaver of the Trumble County Police Department." },
+          { label: "Field Service Technician", aliases: ["field service technician", "field technician", "technician", "tech"], tier: 1, note: "Finley Gray's role at MG&E inspecting poles and responding to outages." },
+          { label: "Chief Executive Officer (CEO)", aliases: ["ceo", "chief executive officer", "chairman"], tier: 1, note: "Jarvis Owens III's title at Midlands Gas and Electric." },
+          { label: "Executive Vice President of Transmission", aliases: ["evp of transmission", "executive vice president", "evp"], tier: 2, note: "Aggie Stackhouse's executive title at MG&E since November 2024." },
+          { label: "Chief Safety Officer (MidStar Energy)", aliases: ["chief safety officer", "cso"], tier: 2, note: "Emerson Brock's role at MidStar Energy, Co. since 2011." },
+          { label: "Operations Support Supervisor / Coordinator", aliases: ["operations support supervisor", "coordinator", "operations coordinator", "nerve center coordinator"], tier: 2, note: "Morgan Jacob's role running MG&E's control room on New Year's." },
+          { label: "Fire Investigator (Special Officer)", aliases: ["fire investigator", "special officer", "arson investigator"], tier: 2, note: "D. Weber's title from Breckinridge County P.D. investigating the Dip Fire." },
+          { label: "Wildland Firefighter (U.S. Forest Service)", aliases: ["wildland firefighter", "firefighter", "volunteer firefighter"], tier: 3, note: "Dr. Nat Prescott's former role (2008–2013) and Finley Gray's post-fire volunteer role." },
+          { label: "Professor of Horticulture & Plant Sciences", aliases: ["professor", "horticulturist", "botanist", "plant scientist"], tier: 3, note: "Dr. Laurie Alsaffar's faculty role directing the Plant Flammability Lab." },
+          { label: "ACTAR Certified Accident Reconstructionist", aliases: ["accident reconstructionist", "actar", "reconstructionist"], tier: 3, note: "Dr. Nat Prescott's traffic accident reconstruction certification (2020–present)." },
+          { label: "Certified Utility Safety Professional (CUSP)", aliases: ["cusp", "certified utility safety professional"], tier: 3, note: "Emerson Brock's safety credential held since 2009." },
+          { label: "Chief Technology Officer (CTO)", aliases: ["cto", "chief technology officer"], tier: 4, note: "Otto Haaland's title overseeing MG&E's electronic records (Exhibit 5f)." },
+          { label: "Notary Public", aliases: ["notary", "notary public"], tier: 4, note: "Role held by Topaz Cash, Thom Scher, Anant Rajan, Raj Brydn Pillai, Sophia Park, Jackson Hentges, Jordan Weeks, Andreas Bobb, and Adam Hornstock." },
+          { label: "Tow Truck Operator", aliases: ["tow truck operator", "tow truck driver", "tow operator"], tier: 4, note: "Rocco Blatzheim's job when dispatched to recover Norris's Camry." },
+          { label: "Equestrian Center Manager", aliases: ["equestrian center manager", "manager", "barn manager"], tier: 4, note: "Reagan Pandey's role at Rose Hill Equestrian Center." },
+          { label: "Camp Counselor (Calkins Campground)", aliases: ["camp counselor", "counselor"], tier: 5, note: "Finley Gray's job under camp owner Armani Rodriguez after high school." },
+          { label: "Standardized Patient", aliases: ["standardized patient"], tier: 5, note: "Landon Norris's side gig acting out symptoms at MSUCOM's clinical skills center." },
+          { label: "Keeper of the Records (Midlands Weather Service)", aliases: ["keeper of the records", "custodian of records"], tier: 5, note: "Stella Chiari's official title in Exhibit 12d." },
+          { label: "Driver for a Doula / Pizza Delivery Driver", aliases: ["doula driver", "driver for a doula", "pizza delivery", "delivered babies"], tier: 6, note: "Aggie Stackhouse's odd jobs during college before joining MG&E marketing." }
+        ]
+      },
+      {
+        prompt: "Name a location, landmark, or address in the case",
+        answers: [
+          { label: "Dip Road", aliases: ["dip road", "dip rd"], tier: 1, note: "Winding rural road in Rapid River Valley where Pole #4742 stood." },
+          { label: "Deadman's Curve", aliases: ["deadmans curve", "deadman's curve"], tier: 1, note: "Sharp, poorly lit curve on Dip Road with a history of run-off-the-road crashes." },
+          { label: "Rapid River Valley", aliases: ["rapid river valley", "rapid river"], tier: 1, note: "Residential valley in Trumble County devastated by the Dip Fire." },
+          { label: "Chuggie's Two", aliases: ["chuggies two", "chuggie's two", "chuggies"], tier: 1, note: "Panel-for-panel recreation of the burned-down bar where Norris and Yamal spent NYE." },
+          { label: "Calkins Campground", aliases: ["calkins campground", "calkins"], tier: 2, note: "Campground where Finley Gray worked as a counselor and Parker Rose parked after the fire." },
+          { label: "Joey Davis Memorial Hospital", aliases: ["joey davis memorial hospital", "joey davis hospital", "hospital"], tier: 2, note: "Hospital where EMTs transported Landon Norris and Eden Yamal after the crash." },
+          { label: "Trumble County / Basin City", aliases: ["trumble county", "basin city"], tier: 2, note: "Venue of Case No. CV 26-69185 and home of TCPD headquarters." },
+          { label: "Rose Hill Equestrian Center", aliases: ["rose hill equestrian center", "rose hill", "equestrian center"], tier: 3, note: "Facility managed by Reagan Pandey where ~12 horses were released to escape the fire." },
+          { label: "Midlands Rift", aliases: ["midlands rift"], tier: 3, note: "Tallest peak in Midlands (~15,000 ft) where Finley Gray fell 1,200 feet in Sept. 2021." },
+          { label: "Midlands State Park", aliases: ["midlands state park"], tier: 3, note: "Park where Finley Gray chained themself to a tree for two weeks in Feb. 2024." },
+          { label: "1123 W. Juran, Basin City (TCPD)", aliases: ["1123 w juran", "1123 w. juran", "juran"], tier: 4, note: "Address of the Trumble County Police Department on Exhibits 1a and 1b." },
+          { label: "2103 Roosevelt Avenue (Dr. Prescott)", aliases: ["2103 roosevelt avenue", "2103 roosevelt", "roosevelt avenue"], tier: 4, note: "Midlands City Center address on Dr. Nat Prescott's report and CV." },
+          { label: "488 Greenhouse Row (Plant Flammability Lab)", aliases: ["488 greenhouse row", "greenhouse row"], tier: 4, note: "MSU Department of Horticulture & Plant Sciences address for Dr. Alsaffar." },
+          { label: "1985 High Street, Rapid River Valley (Power Consulting)", aliases: ["1985 high street", "high street"], tier: 5, note: "Office address of Sage Everly's Power Consulting in Exhibit 13d." },
+          { label: "15 Abbie Lane, Midlands Center (Emerson Brock)", aliases: ["15 abbie lane", "abbie lane"], tier: 6, note: "Address listed at the top of Emerson Brock's CV (Exhibit 13a)." }
+        ]
+      },
+      {
+        prompt: "Name a Stipulation, Special Instruction, or Pretrial Order ruling in the case",
+        requireSubstance: true,
+        answers: [
+          { label: "12 Decedents Died in the Dip Fire (Stip. 11)", aliases: ["12 decedents died", "decedents died from dip fire", "died directly as a result of the dip fire", "12 victims died in the fire", "agree the 12 died"], tier: 1, note: "Stipulation 11: Both sides agree the 12 named decedents died directly as a result of the Dip Fire." },
+          { label: "Bifurcation — Liability Only (Pretrial Order 2)", aliases: ["bifurcation", "bifurcated", "liability only", "liability phase", "damages inadmissible", "separate liability and damages", "damages excluded"], tier: 1, note: "Pretrial Order 2: Trial is bifurcated and limited strictly to liability; damages-only evidence is inadmissible." },
+          { label: "No Live Fire Demonstratives (Special Instruction 14)", aliases: ["no live fire", "no fire demonstratives", "setting anything on fire", "fire-based demonstratives", "cannot set anything on fire", "prohibited from using fire"], tier: 1, note: "Special Instruction 14: Teams are strictly prohibited from using fire-based demonstratives or setting anything on fire." },
+          { label: "Witness Availability & Call Order P-P-D-D-P-D (Special Instruction 1)", aliases: ["witness availability", "witness call order", "p-p-d-d-p-d", "side-constrained witnesses", "either side witnesses", "only plaintiff may call", "only defense may call"], tier: 1, note: "Special Instruction 1: Sets which witnesses are Plaintiff-only, Defense-only, or either-side and establishes P-P-D-D-P-D call order." },
+          { label: "Exhibits 1b and 3a Are Pre-Admitted (Stip. 7)", aliases: ["exhibits 1b and 3a pre-admitted", "1b and 3a are pre-admitted", "pre-admitted exhibits", "used during opening statements", "1b and 3a"], tier: 1, note: "Stipulation 7: Exhibits 1b and 3a are pre-admitted and may be used or referred to during opening statements." },
+          { label: "Vicarious Liability for Gray, Jacob, Stackhouse & Owens (Pretrial Order 3)", aliases: ["vicarious liability", "imputed to mg&e", "imputed to defendant", "gray jacob stackhouse owens", "vicariously liable", "acts and omissions imputed"], tier: 2, note: "Pretrial Order 3: Acts, omissions, and statements of Gray, Jacob, Stackhouse, and Owens III are imputed to MG&E." },
+          { label: "Field Service Technicians Classified as Employees (Stip. 14)", aliases: ["field service technicians are employees", "improperly classified as independent contractors", "classified as employees", "employees not contractors", "technicians were employees"], tier: 2, note: "Stipulation 14: MG&E admits a Midlands court ruled its Field Service Technicians were improperly classified as contractors and are employees." },
+          { label: "No Sovereign or Statutory Immunity for MG&E (Stip. 13)", aliases: ["no immunity", "do not qualify for immunity", "waived immunity", "no statutory immunity", "no sovereign immunity"], tier: 2, note: "Stipulation 13: MG&E and its agents do not qualify for any form of statutory, regulatory, or common law immunity." },
+          { label: "No Plaintiff or Decedent Comparative Fault (Stip. 12)", aliases: ["no plaintiff fault", "no decedent fault", "contributory negligence", "comparative fault", "no fault by plaintiffs", "decedent is at fault"], tier: 2, note: "Stipulation 12: Defendant admits no Plaintiff or decedent is at fault for the alleged harm." },
+          { label: "Summary Judgment Denied on Negligence & Affirmative Defenses (Pretrial Order 1)", aliases: ["summary judgment denied", "summary judgment", "affirmative defenses go to trial", "duty conceded", "genuine issues of material fact"], tier: 3, note: "Pretrial Order 1: Cross-motions for summary judgment are denied; duty and death are conceded, while breach, causation, and affirmative defenses go to trial." },
+          { label: "Aggie Stackhouse Is Sole Defense Party Representative (Special Instruction 2)", aliases: ["party representative", "party rep", "mre 615", "stackhouse party rep", "plaintiffs may not designate a party representative"], tier: 3, note: "Special Instruction 2: Aggie Stackhouse is the only permissible party representative for Defense under MRE 615; Plaintiffs may not designate one." },
+          { label: "Reports Are Affidavits & Only Ex. 1a Subject to Rule 6.11(3) (Special Instruction 5)", aliases: ["reports are affidavits", "affidavits not admissible", "rule 7.21", "rule 7.17", "rule 6.11", "no recantation", "exhibit 1a no recantation"], tier: 3, note: "Special Instruction 5: Reports of Alsaffar, Brock, Everly, and Prescott are affidavits (not admissible); only Ex. 1a is subject to Rule 6.11(3)." },
+          { label: "Exhibit 1a Pre-Admitted If Weaver Does Not Testify (Stip. 8)", aliases: ["weaver not testifying", "exhibit 1a pre-admitted", "if charlie weaver is not testifying", "1a pre-admitted"], tier: 3, note: "Stipulation 8: If Charlie Weaver is not testifying, Exhibit 1a is pre-admitted and may be used during opening statements." },
+          { label: "Objections & Foundation Waived for Exhibit 3b After Openings (Stip. 9)", aliases: ["exhibit 3b", "foundation waived", "objections waived to exhibit 3b", "3b entered after opening"], tier: 1, note: "Stipulation 9: All objections and foundation requirements are waived for Exhibit 3b, which may be entered any time after opening statements." },
+          { label: "Landon Norris Passed Away from a Heart Attack If Not Testifying (Stip. 15)", aliases: ["landon norris heart attack", "norris passed away", "heart attack", "norris died prior to trial", "died of a heart attack"], tier: 4, note: "Stipulation 15: If Landon Norris does not testify, both sides agree Norris died of a heart attack prior to trial unrelated to Jan. 1, 2026." },
+          { label: "Normal Intelligence & Must Respond on Cross (Special Instruction 12 / Stip. 3)", aliases: ["normal intelligence", "mental condition", "respond to cross", "respond on cross", "unable to respond to cross examination"], tier: 3, note: "Special Instruction 12 & Stipulation 3: All witnesses have at least normal intelligence and no mental condition impairing cross-examination." },
+          { label: "Constitutional Objections & Privileges Waived (Special Instruction 7 / Stip. 5)", aliases: ["constitutional objections", "united states constitution", "privilege waived", "waive all objections based on privilege", "constitutional issues"], tier: 4, note: "Special Instruction 7 & Stipulation 5: All U.S. Constitutional and privilege objections are waived and preserved prior to trial." },
+          { label: "Fifth Amendment Rights Inapplicable / Cannot Refuse to Answer (Special Instruction 8)", aliases: ["fifth amendment", "5th amendment", "refuse to answer", "self-incrimination"], tier: 4, note: "Special Instruction 8: No witness may refuse to answer any question based on Fifth Amendment rights." },
+          { label: "Pre-Numbered Exhibits & Full Discovery Compliance (Stip. 1 & 2)", aliases: ["pre-numbered exhibits", "pre-labeled", "discovery compliance", "no evidence withheld", "complied with discovery"], tier: 4, note: "Stipulations 1 & 2: All exhibits are pre-numbered for both sides, and both parties fully complied with discovery." },
+          { label: "MRE 902(11) and 902(12) Notice Requirements Satisfied (Stip. 4)", aliases: ["mre 902", "902(11)", "902(12)", "notice requirements satisfied", "self-authentication notice"], tier: 3, note: "Stipulation 4: All notice requirements of MRE 902(11) and 902(12) have been satisfied for all exhibits." },
+          { label: "Best Evidence Rule Limited to Case Packet Items (Special Instruction 9)", aliases: ["best evidence", "mre 1002", "best evidence rule", "not among the documents contained in the case packet"], tier: 5, note: "Special Instruction 9: No attorney may object under MRE 1002 if the original writing, recording, or photograph is not in the case packet." },
+          { label: "No Objections to Black-and-White Copies (Special Instruction 10)", aliases: ["black and white", "black-and-white", "black and white copies"], tier: 5, note: "Special Instruction 10: No objections may be raised on the grounds that a document, exhibit, or demonstrative is presented in black and white." },
+          { label: "Closed-Universe Problem — Midlands Law Only (Special Instruction 6)", aliases: ["closed universe", "closed-universe", "midlands case law only", "only legal materials"], tier: 5, note: "Special Instruction 6: Participants and judges may only rely on Midlands Case Law, the MRE, and materials in the packet." },
+          { label: "Reading Time Deducted from Direct/Cross Clock (Special Instruction 11)", aliases: ["time limits", "publishing documents", "reading into the record", "time deducted", "deducted from direct or cross"], tier: 5, note: "Special Instruction 11: Time spent publishing/reading exhibits or stipulations into the record deducts from direct or cross time." },
+          { label: "All Times Are Midlands Standard Time & Temperatures in Fahrenheit (Stip. 6)", aliases: ["midlands standard time", "all times are midlands standard time", "fahrenheit", "same time zone", "temperatures in fahrenheit"], tier: 6, note: "Stipulation 6: Both sides agree that any and all times are in Midlands Standard Time and all temperatures are in Fahrenheit." },
+          { label: "Midlands Weather Service Is a Public Agency (Stip. 10)", aliases: ["public agency", "midlands weather service public agency", "midlands weather service is a public agency"], tier: 5, note: "Stipulation 10: The Midlands Weather Service is a public agency in the State of Midlands." },
+          { label: "Revision Dates Do Not Indicate Document History (Special Instruction 3)", aliases: ["revision dates", "final versions", "final and only versions", "08/15/2026", "09/22/2026"], tier: 6, note: "Special Instruction 3: All documents are final versions; revision dates do not indicate when or whether a document was revised." },
+          { label: "Documents & Characters Are What They Purport to Be (Special Instruction 4)", aliases: ["purport to be", "authenticity of signature", "acknowledge authorship", "same person referenced"], tier: 6, note: "Special Instruction 4: Witnesses must acknowledge authorship, signatures, and identity of characters portrayed in the round." },
+          { label: "Accents & Handwriting Cannot Invent Material Facts (Special Instruction 13)", aliases: ["accents", "handwriting", "penmanship", "speech characteristics", "voice identification"], tier: 5, note: "Special Instruction 13: Teams may not use student accents or handwriting/penmanship to prove voice identity or invent material facts." }
+        ]
+      },
+      {
+        prompt: "Name a piece of equipment, vehicle, or physical evidence in the case",
+        answers: [
+          { label: "MG&E Utility Pole #4742", aliases: ["pole 4742", "pole #4742", "utility pole", "distribution pole"], tier: 1, note: "40-foot wooden distribution pole on Dip Road struck at 1:40 AM." },
+          { label: "25 kVA Pole-Mounted Transformer", aliases: ["transformer", "25 kva transformer", "pole-top transformer"], tier: 1, note: "Oil-filled step-down transformer mounted 28 feet up on Pole #4742." },
+          { label: "2009 Toyota Camry Sedan", aliases: ["toyota camry", "camry", "2009 toyota camry", "car"], tier: 1, note: "Landon Norris's 3,300-lb vehicle with a broken passenger airbag that burned in the fire." },
+          { label: "MG&E Transmission Tower #112", aliases: ["tower 112", "tower #112", "transmission tower"], tier: 1, note: "Steel lattice transmission tower ~1,000 feet northeast of Pole #4742." },
+          { label: "SCADA Telemetry System", aliases: ["scada", "scada board", "scada system"], tier: 2, note: "Supervisory Control and Data Acquisition system that showed NORMAL / no fault all night." },
+          { label: "Environmental Monitoring System (Sensor EMS-RR12-07)", aliases: ["ems", "ems sensor", "sensor", "environmental sensor", "ems-rr12-07"], tier: 2, note: "Substation temperature & particulate sensor halfway between Pole #4742 and Tower #112." },
+          { label: "Porcelain Bushing (with Base Hairline Fracture)", aliases: ["porcelain bushing", "bushing", "cracked bushing"], tier: 2, note: "Recovered internal transformer bushing showing a single base-originating hairline fracture." },
+          { label: "Guardrail (Ending 40 Feet Short of Pole #4742)", aliases: ["guardrail", "guardrails", "crash barrier"], tier: 2, note: "Roadside barrier on Deadman's Curve that stopped 40 feet south of Pole #4742." },
+          { label: "Arc Beading (Resolidified Metal Droplets)", aliases: ["arc beading", "beading"], tier: 3, note: "Melted and resolidified metal droplets found by Dr. Prescott on both the transformer and Tower #112." },
+          { label: "Bucket Truck & Thermal Imaging Camera", aliases: ["bucket truck", "thermal imaging camera", "thermal camera"], tier: 3, note: "Diagnostic equipment required to inspect pole-top transformers and hidden internal heat." },
+          { label: "210-Foot Curved Yaw Tire Marks", aliases: ["tire marks", "skid marks", "yaw marks"], tier: 3, note: "Roadway marks beginning 210 feet south of Pole #4742 documented by Officer Weaver." },
+          { label: "Epiradiator (Radiant-Heat Bench Source)", aliases: ["epiradiator"], tier: 4, note: "Laboratory heat source used by Dr. Alsaffar to measure time-to-ignition of chamise vs. toyon." },
+          { label: "Dielectric Rubber Gloves & Full-Body Harness", aliases: ["dielectric gloves", "rubber gloves", "harness", "full-body harness"], tier: 4, note: "Safety PPE issued to MG&E Field Service Technicians like Finley Gray." },
+          { label: "Parker Rose's Solar-Powered RV", aliases: ["rv", "parker rose's rv", "solar panels"], tier: 5, note: "RV gifted by Aggie Stackhouse after gutting Beta, parked in Emberlynn St. Hilaire's driveway." },
+          { label: "Energy Drink Vending Machines (Replacing Free Coffee Pots)", aliases: ["energy drink vending machines", "vending machines", "coffee pots"], tier: 6, note: "Installed by Aggie Stackhouse to replace free office coffee and generate vendor revenue." }
+        ]
+      },
+      {
+        prompt: "Name a timestamp or date in the case",
+        answers: [
+          { label: "January 1, 2026", aliases: ["january 1 2026", "jan 1 2026", "01/01/2026", "1/1/2026", "new year's day"], tier: 1, note: "Date of the pole collision and Dip Fire ignition." },
+          { label: "1:40 AM (Vehicle Collision)", aliases: ["1:40", "1:40 am", "0140", "1:40 a.m."], tier: 1, note: "Approximate time Landon Norris's 2009 Toyota Camry struck Pole #4742." },
+          { label: "1:43 AM (Eden Yamal 911 Call)", aliases: ["1:43", "1:43 am", "0143", "1:43 a.m."], tier: 1, note: "Timestamp on Eden Yamal's phone log for calling 911." },
+          { label: "2:10 AM (Officer Weaver Calls MG&E)", aliases: ["2:10", "2:10 am", "0210", "2:10 a.m."], tier: 2, note: "Time Officer Charlie Weaver notified Morgan Jacob of the leaning pole." },
+          { label: "3:30 AM (EMS Level 2 Alarm Fires)", aliases: ["3:30", "3:30 am", "0330", "3:30 a.m."], tier: 2, note: "Time sensor EMS-RR12-07 triggered at 132°F and 168 ppm particulates." },
+          { label: "4:25 AM (Jogger 911 Smoke Report)", aliases: ["4:25", "4:25 am", "0425", "4:25 a.m."], tier: 2, note: "Time a jogger called 911 to report smoke on Dip Road." },
+          { label: "4:30 AM (Fire Reaches Tower #112 / MG&E Notified)", aliases: ["4:30", "4:30 am", "0430", "4:30 a.m."], tier: 2, note: "Time fire reached Transmission Tower #112 and law enforcement notified MG&E." },
+          { label: "5:20 AM (Tower #112 De-Energized)", aliases: ["5:20", "5:20 am", "0520", "5:20 a.m."], tier: 3, note: "Time Morgan Jacob finally de-energized the RR-12 circuit (50 minutes after fire report)." },
+          { label: "1:52 AM (Police Arrival) / 2:05 AM (EMT Arrival)", aliases: ["1:52", "1:52 am", "2:05", "2:05 am"], tier: 3, note: "Arrival times of Officer Weaver (1:52 AM) and EMTs Bobb & Nusa (2:05 AM)." },
+          { label: "2:30 AM (Scene Vacated)", aliases: ["2:30", "2:30 am", "0230"], tier: 3, note: "Time Officer Weaver cleared the collision scene." },
+          { label: "12:25 AM (Severe High Wind Warning Issued)", aliases: ["12:25", "12:25 am", "0025"], tier: 3, note: "Time Midlands Weather Service issued the Rain & Severe High Wind Warning." },
+          { label: "2:16 AM / 3:34 AM / 4:31 AM (GridWatch Console Logs)", aliases: ["2:16", "2:16 am", "3:34", "3:34 am", "4:31", "4:31 am"], tier: 4, note: "Exact timestamps on Exhibits 6a, 6b, and 6c." },
+          { label: "January 4, 2026 at 6:00 PM (Full Containment)", aliases: ["january 4 2026", "jan 4 2026", "6:00 pm", "01/04/2026"], tier: 4, note: "Date and time firefighting crews achieved full containment of the Dip Fire." },
+          { label: "October 31, 2025 (Last Pre-Fire Inspection)", aliases: ["october 31 2025", "oct 31 2025", "10/31/2025"], tier: 4, note: "Date of Finley Gray's final roadside inspection of Pole #4742 (Exhibit 5e)." },
+          { label: "April 2025 (MG&E Database Crash)", aliases: ["april 2025"], tier: 5, note: "System crash that wiped nearly a terabyte of historical inspection records." }
+        ]
+      },
+      {
+        prompt: "Name a company, agency, school, or law firm in the case",
+        answers: [
+          { label: "Midlands Gas and Electric (MG&E)", aliases: ["mg&e", "mge", "midlands gas and electric", "midlands gas & electric"], tier: 1, note: "Defendant investor-owned utility servicing Rapid River Valley." },
+          { label: "American Mock Trial Association (AMTA)", aliases: ["amta", "american mock trial association"], tier: 1, note: "Publisher of the 2026–27 Alekri v. MG&E civil case problem." },
+          { label: "Trumble County Police Department (TCPD)", aliases: ["tcpd", "trumble county police department", "trumble county pd"], tier: 1, note: "Law enforcement agency of Officer Charlie Weaver." },
+          { label: "Midlands State University (MSU / MSUCOM)", aliases: ["midlands state", "midlands state university", "msu", "msucom"], tier: 1, note: "Home of the College of Medicine and Plant Flammability Laboratory." },
+          { label: "MidStar Energy, Co.", aliases: ["midstar", "midstar energy"], tier: 2, note: "Second-largest utility in Midlands, where Emerson Brock serves as Chief Safety Officer." },
+          { label: "Utility Reliability & Operations Council (UROC)", aliases: ["uroc", "utility reliability and operations council"], tier: 2, note: "Industry standards body whose Standards Committee includes Emerson Brock." },
+          { label: "Midlands Public Utility Commission (MPUC)", aliases: ["mpuc", "midlands public utility commission"], tier: 2, note: "State regulator directed by Mira Kumar that approved MG&E's 12% return rate." },
+          { label: "National Institute of Standards and Technology (NIST)", aliases: ["nist", "national institute of standards and technology"], tier: 2, note: "Federal agency in the U.S. Dept. of Commerce where Dr. Nat Prescott is a Senior Engineer." },
+          { label: "Power Consulting (PC)", aliases: ["power consulting", "pc"], tier: 3, note: "Consulting firm founded by Defense expert Sage Everly in 2009." },
+          { label: "Midlands Weather Service", aliases: ["midlands weather service", "weather service", "mws"], tier: 3, note: "Public agency whose forecasts and warnings appear in Exhibits 12a–12d." },
+          { label: "Esteban, Gameros, and Carr LLP", aliases: ["esteban gameros and carr", "esteban, gameros, and carr llp", "esteban"], tier: 3, note: "Plaintiffs' law firm signed by Kaden Carr on the Second Amended Complaint." },
+          { label: "Zeitlin, Kelly, and Ogbomo LLP", aliases: ["zeitlin kelly and ogbomo", "zeitlin, kelly, and ogbomo llp", "zeitlin"], tier: 3, note: "Defense law firm signed by Etinosa Ogbomo on the Answer." },
+          { label: "U.S. Forest Service / Fire Sciences Laboratory", aliases: ["forest service", "us forest service", "fire sciences laboratory"], tier: 4, note: "Where Dr. Nat Prescott fought wildfires (2008–2013) and conducted doctoral research in Missoula." },
+          { label: "Beta / Betaverse", aliases: ["beta", "betaverse"], tier: 4, note: "Tech startup cofounded by Parker Rose that Aggie Stackhouse's private equity firm gutted." },
+          { label: "Warfield Electric / Mason & George Gas and Electric", aliases: ["warfield electric", "mason and george", "mason & george"], tier: 5, note: "Emerson Brock's prior utility employers from 2003 to 2011." },
+          { label: "Drexel University Thomas R. Kline School of Law", aliases: ["drexel", "drexel kline", "kline school of law"], tier: 6, note: "Law school sponsoring the AMTA scholarship advertisement on page 5 of the packet." }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // TIER METADATA
+    // =========================================================================
+    const DEPTH_TIERS = {
+      1: {
+        id: 1,
+        name: "Opening",
+        krillionRank: "Plankton",
+        depth: 100,
+        pts: 10,
+        posPct: 6,
+        badgeClass: "bg-sky-400/20 text-sky-300 border border-sky-400/40",
+        cardClass: "border-sky-400/40 bg-sky-950/25",
+        iconClass: "bg-sky-400/20 text-sky-300"
+      },
+      2: {
+        id: 2,
+        name: "Plaintiff Case",
+        krillionRank: "Schooler",
+        depth: 300,
+        pts: 15,
+        posPct: 22,
+        badgeClass: "bg-teal-400/20 text-teal-300 border border-teal-400/40",
+        cardClass: "border-teal-400/40 bg-teal-950/25",
+        iconClass: "bg-teal-400/20 text-teal-300"
+      },
+      3: {
+        id: 3,
+        name: "Defense Case",
+        krillionRank: "Rare",
+        depth: 600,
+        pts: 30,
+        posPct: 39,
+        badgeClass: "bg-blue-400/20 text-blue-300 border border-blue-400/40",
+        cardClass: "border-blue-400/40 bg-blue-950/25",
+        iconClass: "bg-blue-400/20 text-blue-300"
+      },
+      4: {
+        id: 4,
+        name: "Closings",
+        krillionRank: "Deep Cut",
+        depth: 850,
+        pts: 60,
+        posPct: 56,
+        badgeClass: "bg-purple-400/20 text-purple-300 border border-purple-400/40",
+        cardClass: "border-purple-400/40 bg-purple-950/25",
+        iconClass: "bg-purple-400/20 text-purple-300"
+      },
+      5: {
+        id: 5,
+        name: "Judge Feedback",
+        krillionRank: "One in a Krillion",
+        depth: 1000,
+        pts: 85,
+        posPct: 73,
+        badgeClass: "bg-amber-400/20 text-amber-300 border border-amber-400/40",
+        cardClass: "border-amber-400/40 bg-amber-950/25",
+        iconClass: "bg-amber-400/20 text-amber-300"
+      },
+      6: {
+        id: 6,
+        name: "All Clear",
+        krillionRank: "Ultra-Rare Cut",
+        depth: 1500,
+        pts: 100,
+        posPct: 89,
+        badgeClass: "bg-emerald-400/25 text-emerald-300 border border-emerald-400/60",
+        cardClass: "border-emerald-400/50 bg-emerald-950/35",
+        iconClass: "bg-emerald-400/25 text-emerald-300"
+      }
+    };
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const PROMPTS_PER_DIVE = 7;
+    const PROMPT_SECONDS = 25.0;
+    const STORAGE_DECK_KEY = "trial_dive_deck_v24";
+    const STORAGE_BEST_KEY = "trial_dive_best_v3";
+
+    let caseTitle = DEFAULT_CASE_TITLE;
+    let promptsDeck = [];
+    let bestDepth = 0;
+    let soundEnabled = true;
+    let selectedEditorIdx = 0;
+
+    let run = {
+      active: false,
+      queue: [],
+      index: 0,
+      totalDepth: 0,
+      totalPts: 0,
+      timeLeft: PROMPT_SECONDS,
+      timerId: null,
+      locked: false,
+      history: []
+    };
+
+    // =========================================================================
+    // AUDIO SYNTHESIS
+    // =========================================================================
+    let audioCtx = null;
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "dive") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.16);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        } else if (type === "krillion") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(660, now + 0.08);
+          osc.frequency.setValueAtTime(880, now + 0.16);
+          osc.frequency.setValueAtTime(1120, now + 0.24);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.start(now);
+          osc.stop(now + 0.39);
+        } else if (type === "wrong") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(165, now);
+          osc.frequency.linearRampToValueAtTime(115, now + 0.15);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById("sound-icon");
+      const text = document.getElementById("sound-text");
+      if (icon) icon.className = soundEnabled ? "fa-solid fa-volume-high text-sky-400" : "fa-solid fa-volume-xmark text-slate-500";
+      if (text) text.textContent = soundEnabled ? "SFX On" : "Muted";
+    }
+
+    // =========================================================================
+    // INITIALIZATION & PERSISTENCE
+    // =========================================================================
+    function cloneDefaultPrompts() {
+      return JSON.parse(JSON.stringify(DEFAULT_PROMPTS));
+    }
+
+    function loadInitialData() {
+      const savedBest = parseInt(localStorage.getItem(STORAGE_BEST_KEY) || "0", 10);
+      bestDepth = isNaN(savedBest) ? 0 : savedBest;
+
+      if (loadDeckFromUrlHash(false)) {
+        return;
+      }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_DECK_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.prompts) && parsed.prompts.length > 0) {
+            caseTitle = parsed.caseTitle || DEFAULT_CASE_TITLE;
+            promptsDeck = parsed.prompts;
+            syncAllUI();
+            return;
+          }
+        }
+      } catch (e) {}
+
+      caseTitle = DEFAULT_CASE_TITLE;
+      promptsDeck = cloneDefaultPrompts();
+      syncAllUI();
+    }
+
+    function loadDeckFromUrlHash(showMissingError = false) {
+      const hash = window.location.hash || "";
+      if (!hash.startsWith("#deck=")) return false;
+      try {
+        const rawPayload = hash.slice(6);
+        const decodedUri = rawPayload.includes("%") ? decodeURIComponent(rawPayload) : rawPayload;
+        const parsed = decodeDeckPayload(decodedUri);
+        if (parsed) {
+          caseTitle = parsed.caseTitle || DEFAULT_CASE_TITLE;
+          promptsDeck = parsed.prompts;
+          selectedEditorIdx = 0;
+          saveDeckToStorage();
+          syncAllUI();
+          showToast("Loaded shared case deck from link!", "success");
+          return true;
+        }
+      } catch (e) {
+        if (showMissingError) {
+          showToast("Shared link data could not be read.", "error");
+        }
+      }
+      return false;
+    }
+
+    function saveDeckToStorage() {
+      try {
+        localStorage.setItem(STORAGE_DECK_KEY, JSON.stringify({ caseTitle, prompts: promptsDeck }));
+      } catch (e) {}
+    }
+
+    function syncAllUI() {
+      const hTitle = document.getElementById("header-case-title");
+      const lTitle = document.getElementById("lobby-case-name");
+      const eTitle = document.getElementById("edit-case-title");
+      const hudBest = document.getElementById("hud-best");
+
+      if (hTitle) hTitle.textContent = caseTitle;
+      if (lTitle) lTitle.textContent = caseTitle;
+      if (eTitle) eTitle.value = caseTitle;
+      if (hudBest) hudBest.textContent = `${bestDepth.toLocaleString()} m`;
+
+      renderEditorPromptList();
+      renderSelectedPromptInspector();
+    }
+
+    // =========================================================================
+    // NAVIGATION & TOAST
+    // =========================================================================
+    function switchTab(tab) {
+      if (run.active && tab !== "dive") {
+        stopTimer();
+        run.active = false;
+      }
+
+      ["dive", "edit", "share"].forEach((t) => {
+        const sec = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (sec) sec.classList.toggle("hidden", t !== tab);
+        if (nav) {
+          nav.className = t === tab
+            ? "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-sky-400 text-slate-950 shadow"
+            : "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition";
+        }
+      });
+
+      if (tab === "edit") {
+        renderEditorPromptList();
+        renderSelectedPromptInspector();
+      } else if (tab === "share") {
+        refreshSharePreview();
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = "info") {
+      const toast = document.getElementById("toast");
+      const icon = document.getElementById("toast-icon");
+      const text = document.getElementById("toast-msg");
+      if (!toast || !icon || !text) return;
+
+      text.textContent = msg;
+      icon.className = type === "error"
+        ? "fa-solid fa-triangle-exclamation text-rose-400"
+        : type === "success"
+        ? "fa-solid fa-circle-check text-teal-400"
+        : "fa-solid fa-circle-info text-sky-400";
+
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
+    }
+
+    // =========================================================================
+    // FUZZY & AUTOFILL MATCHING ENGINE
+    // =========================================================================
+    function normalizeText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/§/g, " section ")
+        .replace(/&/g, " and ")
+        .replace(/['’".:,;()!?#\-_/]/g, " ")
+        .replace(/\b(the|a|an|of|to|in|on|at|for|with|by|that|is|are|was|were|under|from|as)\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function isBareRuleNumberOnly(cleaned) {
+      return /^(stip|stipulation|special instruction|si|pretrial order|pto|order|rule)\s*\d+([a-z])?$/.test(cleaned) ||
+             /^\d+([a-z])?$/.test(cleaned);
+    }
+
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      if (!a.length) return b.length;
+      if (!b.length) return a.length;
+      const matrix = [];
+      for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+      for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+      for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+          if (b.charAt(i - 1) === a.charAt(j - 1)) {
+            matrix[i][j] = matrix[i - 1][j - 1];
+          } else {
+            matrix[i][j] = Math.min(
+              matrix[i - 1][j - 1] + 1,
+              matrix[i][j - 1] + 1,
+              matrix[i - 1][j] + 1
+            );
+          }
+        }
+      }
+      return matrix[b.length][a.length];
+    }
+
+    function findBestAnswerMatch(rawInput, promptObj) {
+      const cleaned = normalizeText(rawInput);
+      if (!cleaned || cleaned.length < 2) return null;
+
+      if (promptObj.requireSubstance && isBareRuleNumberOnly(cleaned)) {
+        return { _error: "Name the substance of the rule or stipulation—not just its number!" };
+      }
+
+      let bestMatch = null;
+      let bestScore = -1;
+
+      for (const ans of promptObj.answers) {
+        const candidates = promptObj.requireSubstance
+          ? [ans.label.replace(/\s*\([^)]*\)\s*$/g, ""), ...(ans.aliases || [])]
+          : [ans.label, ...(ans.aliases || [])];
+
+        for (const cand of candidates) {
+          const normCand = normalizeText(cand);
+          if (!normCand) continue;
+
+          if (cleaned === normCand) {
+            const score = 1000 + ans.tier * 10;
+            if (score > bestScore) {
+              bestScore = score;
+              bestMatch = ans;
+            }
+            continue;
+          }
+
+          if (cleaned.length >= 4 && normCand.startsWith(cleaned)) {
+            const score = 850 + (cleaned.length / normCand.length) * 100 + ans.tier * 5;
+            if (score > bestScore) {
+              bestScore = score;
+              bestMatch = ans;
+            }
+            continue;
+          }
+
+          if (cleaned.length >= 5 && (normCand.includes(cleaned) || cleaned.includes(normCand))) {
+            const score = 720 + ans.tier * 5;
+            if (score > bestScore) {
+              bestScore = score;
+              bestMatch = ans;
+            }
+            continue;
+          }
+
+          const inputTokens = cleaned.split(" ").filter((t) => t.length >= 3);
+          const candTokens = normCand.split(" ").filter((t) => t.length >= 3);
+          if (inputTokens.length >= 1 && candTokens.length >= 1) {
+            const hits = inputTokens.filter((t) => candTokens.some((ct) => ct === t || (t.length >= 4 && ct.startsWith(t)))).length;
+            if (hits > 0 && hits === inputTokens.length) {
+              const score = 680 + (hits / candTokens.length) * 100 + ans.tier * 5;
+              if (score > bestScore) {
+                bestScore = score;
+                bestMatch = ans;
+              }
+              continue;
+            }
+          }
+
+          if (cleaned.length >= 5 && Math.abs(cleaned.length - normCand.length) <= 2) {
+            const dist = levenshtein(cleaned, normCand);
+            const maxAllowed = cleaned.length >= 8 ? 2 : 1;
+            if (dist <= maxAllowed) {
+              const score = 600 - dist * 40 + ans.tier * 5;
+              if (score > bestScore) {
+                bestScore = score;
+                bestMatch = ans;
+              }
+            }
+          }
+        }
+      }
+
+      return bestMatch;
+    }
+
+    // =========================================================================
+    // KRILLION DIVE GAMEPLAY LOOP
+    // =========================================================================
+    function startDive() {
+      if (!promptsDeck.length) {
+        showToast("Add at least one prompt in Edit Prompts first!", "error");
+        switchTab("edit");
+        return;
+      }
+
+      const firstPrompt = promptsDeck[0];
+      const remaining = promptsDeck.slice(1).sort(() => Math.random() - 0.5);
+      const selected = [firstPrompt, ...remaining].slice(0, Math.min(PROMPTS_PER_DIVE, promptsDeck.length));
+
+      run = {
+        active: true,
+        queue: selected,
+        index: 0,
+        totalDepth: 0,
+        totalPts: 0,
+        timeLeft: PROMPT_SECONDS,
+        timerId: null,
+        locked: false,
+        history: []
+      };
+
+      document.getElementById("screen-lobby").classList.add("hidden");
+      document.getElementById("game-arena-wrapper").classList.remove("hidden");
+      document.getElementById("screen-summary").classList.add("hidden");
+      document.getElementById("screen-active").classList.remove("hidden");
+
+      setKrillMarker(0);
+      loadCurrentPrompt();
+    }
+
+    function setKrillMarker(tierId) {
+      const marker = document.getElementById("krill-marker");
+      const pill = document.getElementById("krill-pill");
+      if (!marker || !pill) return;
+
+      for (let t = 1; t <= 6; t++) {
+        const row = document.getElementById(`ladder-tier-${t}`);
+        if (row) {
+          row.classList.remove("ring-2", "ring-sky-400", "bg-sky-950/60", "scale-[1.02]");
+        }
+      }
+
+      if (!tierId || !DEPTH_TIERS[tierId]) {
+        marker.style.top = "4%";
+        pill.textContent = "Surface";
+        return;
+      }
+
+      const meta = DEPTH_TIERS[tierId];
+      marker.style.top = `${meta.posPct}%`;
+      pill.textContent = `${meta.depth.toLocaleString()} m`;
+
+      const activeRow = document.getElementById(`ladder-tier-${tierId}`);
+      if (activeRow) {
+        activeRow.classList.add("ring-2", "ring-sky-400", "bg-sky-950/60", "scale-[1.02]");
+      }
+    }
+
+    function updateHUD() {
+      const totalPrompts = run.queue.length || PROMPTS_PER_DIVE;
+      const maxPts = totalPrompts * 100;
+      document.getElementById("hud-depth").textContent = `${run.totalDepth.toLocaleString()} m`;
+      document.getElementById("hud-points").textContent = `${run.totalPts.toLocaleString()} / ${maxPts.toLocaleString()}`;
+      document.getElementById("hud-progress").textContent = `${Math.min(run.index + 1, totalPrompts)} / ${totalPrompts}`;
+      document.getElementById("hud-best").textContent = `${bestDepth.toLocaleString()} m`;
+    }
+
+    function loadCurrentPrompt() {
+      const current = run.queue[run.index];
+      run.locked = false;
+      run.timeLeft = PROMPT_SECONDS;
+
+      updateHUD();
+      setKrillMarker(0);
+
+      document.getElementById("prompt-badge").textContent = `Prompt ${run.index + 1} of ${run.queue.length}`;
+      document.getElementById("active-prompt-text").textContent = current.prompt;
+
+      const input = document.getElementById("guess-input");
+      input.value = "";
+      input.disabled = false;
+      document.getElementById("guess-box-container").classList.remove("hidden");
+      document.getElementById("reveal-card").classList.add("hidden");
+      document.getElementById("guess-error-msg").textContent = "";
+      document.getElementById("penalty-badge").classList.add("hidden");
+
+      startTimer();
+      setTimeout(() => input.focus(), 40);
+    }
+
+    function startTimer() {
+      stopTimer();
+      updateTimerVisuals();
+      run.timerId = setInterval(() => {
+        if (run.locked) return;
+        run.timeLeft = Math.max(0, run.timeLeft - 0.1);
+        updateTimerVisuals();
+        if (run.timeLeft <= 0) {
+          stopTimer();
+          resolvePrompt(null, "Time Expired!");
+        }
+      }, 100);
+    }
+
+    function stopTimer() {
+      if (run.timerId) {
+        clearInterval(run.timerId);
+        run.timerId = null;
+      }
+    }
+
+    function updateTimerVisuals() {
+      const pct = Math.max(0, (run.timeLeft / PROMPT_SECONDS) * 100);
+      const text = document.getElementById("timer-text");
+      const bar = document.getElementById("timer-bar");
+      if (text) {
+        text.textContent = `${run.timeLeft.toFixed(1)}s`;
+        text.className = run.timeLeft <= 5
+          ? "font-mono text-base font-extrabold text-rose-400"
+          : "font-mono text-base font-extrabold text-white";
+      }
+      if (bar) {
+        bar.style.width = `${pct}%`;
+      }
+    }
+
+    function submitGuess(event) {
+      event.preventDefault();
+      if (run.locked) return;
+
+      const input = document.getElementById("guess-input");
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      const currentPrompt = run.queue[run.index];
+      const matched = findBestAnswerMatch(raw, currentPrompt);
+
+      if (matched && !matched._error) {
+        stopTimer();
+        resolvePrompt(matched, raw);
+      } else {
+        playTone("wrong");
+        run.timeLeft = Math.max(0, run.timeLeft - 1.5);
+        updateTimerVisuals();
+
+        const wrap = document.getElementById("guess-input-wrap");
+        wrap.classList.remove("animate-shake");
+        void wrap.offsetWidth;
+        wrap.classList.add("animate-shake");
+
+        document.getElementById("guess-error-msg").textContent = (matched && matched._error)
+          ? `${matched._error} (-1.5s)`
+          : `"${raw}" wasn't recognized in the packet (-1.5s)`;
+        const pBadge = document.getElementById("penalty-badge");
+        pBadge.classList.remove("hidden");
+        setTimeout(() => pBadge.classList.add("hidden"), 900);
+
+        input.select();
+        if (run.timeLeft <= 0) {
+          stopTimer();
+          resolvePrompt(null, "Time Expired!");
+        }
+      }
+    }
+
+    function passPrompt() {
+      if (run.locked) return;
+      stopTimer();
+      resolvePrompt(null, "Passed / Surfaced");
+    }
+
+    function resolvePrompt(matchedAnswer, userTyped) {
+      run.locked = true;
+      const input = document.getElementById("guess-input");
+      input.disabled = true;
+      document.getElementById("guess-box-container").classList.add("hidden");
+
+      const currentPrompt = run.queue[run.index];
+      const revealCard = document.getElementById("reveal-card");
+      const tierBadge = document.getElementById("reveal-tier-badge");
+      const krillionTag = document.getElementById("reveal-krillion-tag");
+      const answerTitle = document.getElementById("reveal-answer-title");
+      const depthText = document.getElementById("reveal-depth-text");
+      const ptsText = document.getElementById("reveal-pts-text");
+      const noteText = document.getElementById("reveal-note-text");
+      const iconBox = document.getElementById("reveal-icon-box");
+
+      if (matchedAnswer) {
+        const meta = DEPTH_TIERS[matchedAnswer.tier];
+        run.totalDepth += meta.depth;
+        run.totalPts += meta.pts;
+        if (run.totalDepth > bestDepth) {
+          bestDepth = run.totalDepth;
+          localStorage.setItem(STORAGE_BEST_KEY, String(bestDepth));
+        }
+
+        setKrillMarker(meta.id);
+        playTone(meta.id >= 5 ? "krillion" : "dive");
+
+        revealCard.className = `rounded-2xl border p-5 space-y-4 animate-enter ${meta.cardClass}`;
+        iconBox.className = `w-12 h-12 rounded-xl flex items-center justify-center text-xl flex-shrink-0 ${meta.iconClass}`;
+        tierBadge.className = `px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider ${meta.badgeClass}`;
+        tierBadge.textContent = `Tier ${meta.id}: ${meta.name}`;
+        krillionTag.textContent = `(${meta.krillionRank})`;
+        answerTitle.textContent = matchedAnswer.label;
+        depthText.textContent = `+${meta.depth.toLocaleString()} m`;
+        ptsText.textContent = `+${meta.pts} pts`;
+        noteText.textContent = matchedAnswer.note || `Accepted in ${meta.name} tier.`;
+
+        run.history.push({
+          promptObj: currentPrompt,
+          matched: matchedAnswer,
+          userTyped,
+          depth: meta.depth,
+          pts: meta.pts
+        });
+      } else {
+        setKrillMarker(0);
+        playTone("wrong");
+
+        revealCard.className = "rounded-2xl border border-rose-500/40 bg-rose-950/25 p-5 space-y-4 animate-enter";
+        iconBox.className = "w-12 h-12 rounded-xl flex items-center justify-center text-xl flex-shrink-0 bg-rose-500/20 text-rose-300";
+        tierBadge.className = "px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40";
+        tierBadge.textContent = "Surfaced (0 m)";
+        krillionTag.textContent = `(${userTyped})`;
+        answerTitle.textContent = "No Depth Recorded";
+        depthText.textContent = "+0 m";
+        ptsText.textContent = "+0 pts";
+        noteText.textContent = "Check the Dive Answer Sheet at the end of the round to see all valid packet answers!";
+
+        run.history.push({
+          promptObj: currentPrompt,
+          matched: null,
+          userTyped,
+          depth: 0,
+          pts: 0
+        });
+      }
+
+      updateHUD();
+      const nextBtn = document.getElementById("next-btn");
+      nextBtn.innerHTML = run.index >= run.queue.length - 1
+        ? `VIEW DIVE RESULTS <i class="fa-solid fa-flag-checkered ml-1.5"></i>`
+        : `NEXT PROMPT <i class="fa-solid fa-arrow-right ml-1.5"></i>`;
+
+      revealCard.classList.remove("hidden");
+    }
+
+    function nextPrompt() {
+      if (run.index >= run.queue.length - 1) {
+        finishDive();
+        return;
+      }
+      run.index += 1;
+      loadCurrentPrompt();
+    }
+
+    function finishDive() {
+      run.active = false;
+      stopTimer();
+
+      document.getElementById("screen-active").classList.add("hidden");
+      document.getElementById("screen-summary").classList.remove("hidden");
+
+      const maxPts = run.queue.length * 100;
+      document.getElementById("summary-depth").textContent = `${run.totalDepth.toLocaleString()} m`;
+      document.getElementById("summary-pts").textContent = `${run.totalPts.toLocaleString()} / ${maxPts.toLocaleString()}`;
+
+      let deepestTierId = 0;
+      for (const h of run.history) {
+        if (h.matched && h.matched.tier > deepestTierId) deepestTierId = h.matched.tier;
+      }
+      document.getElementById("summary-deepest").textContent = deepestTierId
+        ? `${DEPTH_TIERS[deepestTierId].name} (${DEPTH_TIERS[deepestTierId].krillionRank})`
+        : "Surface (0 m)";
+
+      let rankTitle = "1L Observer";
+      let rankDesc = "You stayed near the surface. Review the Answer Sheet below to spot deeper record citations!";
+      if (run.totalDepth >= 7000) {
+        rankTitle = "One in a Krillion Trial Legend";
+        rankDesc = "Unmatched command of the Alekri v. MG&E packet—you pulled ultra-rare deep cuts from every corner of the record!";
+      } else if (run.totalDepth >= 5000) {
+        rankTitle = "All-American Closer";
+        rankDesc = "Commanding mastery of witnesses, stipulations, timelines, and technical evidence.";
+      } else if (run.totalDepth >= 3000) {
+        rankTitle = "Case-in-Chief Contender";
+        rankDesc = "Solid grasp of both Plaintiff and Defense theories. Push into Closings and Judge Feedback next dive!";
+      } else if (run.totalDepth >= 1200) {
+        rankTitle = "Opening Statement Rookie";
+        rankDesc = "You nailed the headline facts—now dive deeper into specific exhibits, timestamps, and pretrial orders.";
+      }
+
+      document.getElementById("summary-rank-title").textContent = rankTitle;
+      document.getElementById("summary-rank-desc").textContent = rankDesc;
+
+      renderAnswerSheet();
+    }
+
+    let allSheetsOpen = false;
+    function renderAnswerSheet() {
+      const container = document.getElementById("answer-sheet-container");
+      container.innerHTML = "";
+
+      run.history.forEach((entry, idx) => {
+        const meta = entry.matched ? DEPTH_TIERS[entry.matched.tier] : null;
+        const card = document.createElement("div");
+        card.className = "sub-panel rounded-xl overflow-hidden";
+
+        const tierBucketsHtml = [1, 2, 3, 4, 5, 6].map((tId) => {
+          const tMeta = DEPTH_TIERS[tId];
+          const items = (entry.promptObj.answers || []).filter((a) => a.tier === tId);
+          if (!items.length) return "";
+          const pills = items.map((item) => {
+            const isChosen = entry.matched && entry.matched.label === item.label;
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs ${
+              isChosen
+                ? "bg-amber-400 text-slate-950 font-extrabold ring-2 ring-amber-300"
+                : "bg-ocean-950/90 border border-slate-700/70 text-slate-200"
+            }">${escapeHtml(item.label)}${isChosen ? ' <i class="fa-solid fa-check"></i>' : ""}</span>`;
+          }).join(" ");
+
+          return `
+            <div class="pt-2.5 first:pt-0">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider ${tMeta.badgeClass} px-2 py-0.5 rounded">
+                  ${tId}. ${tMeta.name} (${tMeta.depth}m)
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${pills}</div>
+            </div>
+          `;
+        }).join("");
+
+        card.innerHTML = `
+          <button type="button" onclick="toggleSheetItem(${idx})"
+            class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-ocean-800/40 transition">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-white truncate">
+                <span class="text-sky-400 font-mono mr-1.5">#${idx + 1}</span>${escapeHtml(entry.promptObj.prompt)}
+              </p>
+              <p class="text-[11px] text-slate-400 mt-0.5">
+                Your pick: <span class="text-slate-200 font-semibold">${entry.matched ? escapeHtml(entry.matched.label) : escapeHtml(entry.userTyped)}</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-2.5 flex-shrink-0">
+              <span class="font-mono text-xs font-extrabold ${meta ? "text-sky-400" : "text-rose-400"}">
+                +${entry.depth.toLocaleString()} m
+              </span>
+              <i id="sheet-chevron-${idx}" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
+            </div>
+          </button>
+          <div id="sheet-body-${idx}" class="hidden px-4 pb-4 pt-2 border-t border-slate-700/50 space-y-2.5 bg-ocean-950/40">
+            ${tierBucketsHtml}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function toggleSheetItem(idx) {
+      const body = document.getElementById(`sheet-body-${idx}`);
+      const chev = document.getElementById(`sheet-chevron-${idx}`);
+      if (!body) return;
+      const willOpen = body.classList.contains("hidden");
+      body.classList.toggle("hidden", !willOpen);
+      if (chev) chev.style.transform = willOpen ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    function toggleAllSheets() {
+      allSheetsOpen = !allSheetsOpen;
+      run.history.forEach((_, idx) => {
+        const body = document.getElementById(`sheet-body-${idx}`);
+        const chev = document.getElementById(`sheet-chevron-${idx}`);
+        if (body) body.classList.toggle("hidden", !allSheetsOpen);
+        if (chev) chev.style.transform = allSheetsOpen ? "rotate(180deg)" : "rotate(0deg)";
+      });
+    }
+
+    function copyScorecard() {
+      const lines = [
+        `TRIAL DIVE — ${caseTitle}`,
+        `Depth: ${run.totalDepth.toLocaleString()} m | Score: ${run.totalPts} pts`,
+        ...run.history.map((h, i) => `${i + 1}. ${h.matched ? `${h.matched.label} (${DEPTH_TIERS[h.matched.tier].name} • ${h.depth}m)` : "Surfaced (0m)"}`)
+      ];
+      copyTextSafely(lines.join("\n"))
+        .then(() => showToast("Scorecard copied to clipboard!", "success"))
+        .catch(() => showToast("Could not copy automatically.", "error"));
+    }
+
+    // =========================================================================
+    // TAB 2: DIRECT VISUAL PROMPT & TIER EDITOR
+    // =========================================================================
+    function updateCaseTitle(val) {
+      caseTitle = val.trim() || DEFAULT_CASE_TITLE;
+      document.getElementById("header-case-title").textContent = caseTitle;
+      document.getElementById("lobby-case-name").textContent = caseTitle;
+      saveDeckToStorage();
+    }
+
+    function renderEditorPromptList() {
+      const list = document.getElementById("editor-prompt-list");
+      const countEl = document.getElementById("editor-prompt-count");
+      if (!list) return;
+      if (countEl) countEl.textContent = String(promptsDeck.length);
+
+      if (selectedEditorIdx >= promptsDeck.length) {
+        selectedEditorIdx = Math.max(0, promptsDeck.length - 1);
+      }
+
+      list.innerHTML = promptsDeck.map((p, idx) => {
+        const isSelected = idx === selectedEditorIdx;
+        return `
+          <button type="button" onclick="selectEditorPrompt(${idx})"
+            class="w-full text-left p-3 rounded-xl border transition ${
+              isSelected
+                ? "bg-sky-400/15 border-sky-400 text-white shadow"
+                : "sub-panel hover:border-slate-600 text-slate-300"
+            }">
+            <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider mb-1">
+              <span class="${isSelected ? "text-sky-300 font-bold" : "text-slate-400"}">Prompt #${idx + 1}</span>
+              <span class="text-slate-400">${(p.answers || []).length} answers</span>
+            </div>
+            <p class="text-xs font-semibold line-clamp-2">${escapeHtml(p.prompt)}</p>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectEditorPrompt(idx) {
+      selectedEditorIdx = idx;
+      renderEditorPromptList();
+      renderSelectedPromptInspector();
+    }
+
+    function renderSelectedPromptInspector() {
+      const p = promptsDeck[selectedEditorIdx];
+      const tiersContainer = document.getElementById("editor-tiers-container");
+      if (!p || !tiersContainer) return;
+
+      document.getElementById("editor-active-label").textContent = `Editing Prompt #${selectedEditorIdx + 1}`;
+      document.getElementById("editor-prompt-text").value = p.prompt;
+
+      tiersContainer.innerHTML = [1, 2, 3, 4, 5, 6].map((tId) => {
+        const tMeta = DEPTH_TIERS[tId];
+        const tierAnswers = p.answers
+          .map((ans, rawIdx) => ({ ans, rawIdx }))
+          .filter((entry) => entry.ans.tier === tId);
+
+        const pillsHtml = tierAnswers.length
+          ? tierAnswers.map(({ ans, rawIdx }) => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ocean-950 border border-slate-700 text-xs text-slate-200">
+                <span class="font-semibold">${escapeHtml(ans.label)}</span>
+                ${ans.note ? `<span class="text-[10px] text-slate-400">(${escapeHtml(ans.note)})</span>` : ""}
+                <button type="button" onclick="removeAnswerFromSelectedPrompt(${rawIdx})" title="Remove answer"
+                  class="ml-1 text-slate-400 hover:text-rose-400 transition">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </span>
+            `).join("")
+          : `<span class="text-[11px] text-slate-500 italic">No answers in this tier yet.</span>`;
+
+        return `
+          <div class="sub-panel rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded ${tMeta.badgeClass}">
+                ${tId}. ${tMeta.name} (${tMeta.depth} m)
+              </span>
+              <span class="text-[11px] text-slate-400">${tierAnswers.length} items</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">${pillsHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateSelectedPromptMeta() {
+      const p = promptsDeck[selectedEditorIdx];
+      if (!p) return;
+      p.prompt = document.getElementById("editor-prompt-text").value;
+      saveDeckToStorage();
+      renderEditorPromptList();
+    }
+
+    function addAnswerToSelectedPrompt(event) {
+      event.preventDefault();
+      const p = promptsDeck[selectedEditorIdx];
+      if (!p) return;
+
+      const rawInput = document.getElementById("new-ans-input").value.trim();
+      const tier = parseInt(document.getElementById("new-ans-tier").value, 10) || 1;
+      const note = document.getElementById("new-ans-note").value.trim();
+      if (!rawInput) return;
+
+      const parts = rawInput.split("|").map((s) => s.trim()).filter(Boolean);
+      const label = parts[0];
+      const aliases = Array.from(new Set(parts.map((s) => s.toLowerCase())));
+
+      p.answers.push({ label, aliases, tier, note });
+      saveDeckToStorage();
+
+      document.getElementById("new-ans-input").value = "";
+      document.getElementById("new-ans-note").value = "";
+      renderEditorPromptList();
+      renderSelectedPromptInspector();
+      showToast(`Added "${label}" to ${DEPTH_TIERS[tier].name}!`, "success");
+    }
+
+    function removeAnswerFromSelectedPrompt(rawIdx) {
+      const p = promptsDeck[selectedEditorIdx];
+      if (!p) return;
+      p.answers.splice(rawIdx, 1);
+      saveDeckToStorage();
+      renderEditorPromptList();
+      renderSelectedPromptInspector();
+    }
+
+    function createNewPrompt() {
+      promptsDeck.push({
+        prompt: "Name a new item in the case",
+        answers: [
+          { label: "Sample Answer", aliases: ["sample answer", "sample"], tier: 1, note: "" }
+        ]
+      });
+      selectedEditorIdx = promptsDeck.length - 1;
+      saveDeckToStorage();
+      renderEditorPromptList();
+      renderSelectedPromptInspector();
+      showToast("Created new prompt!", "success");
+    }
+
+    function deleteSelectedPrompt() {
+      if (promptsDeck.length <= 1) {
+        showToast("You must keep at least one prompt in the deck.", "error");
+        return;
+      }
+      promptsDeck.splice(selectedEditorIdx, 1);
+      selectedEditorIdx = Math.max(0, selectedEditorIdx - 1);
+      saveDeckToStorage();
+      renderEditorPromptList();
+      renderSelectedPromptInspector();
+      showToast("Prompt deleted.", "info");
+    }
+
+    function resetDeckToDefault() {
+      caseTitle = DEFAULT_CASE_TITLE;
+      promptsDeck = cloneDefaultPrompts();
+      selectedEditorIdx = 0;
+      saveDeckToStorage();
+      syncAllUI();
+      showToast("Restored default Alekri v. MG&E deck!", "success");
+    }
+
+    // =========================================================================
+    // TAB 3: SHARE & EXPORT (STANDALONE HTML + BASE64 + URL)
+    // =========================================================================
+    function encodeDeckPayload() {
+      const json = JSON.stringify({ caseTitle, prompts: promptsDeck });
+      const bytes = new TextEncoder().encode(json);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeDeckPayload(b64) {
+      let clean = b64.trim().replace(/-/g, "+").replace(/_/g, "/");
+      while (clean.length % 4 !== 0) clean += "=";
+      const binary = atob(clean);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const json = new TextDecoder().decode(bytes);
+      const parsed = JSON.parse(json);
+      if (parsed && Array.isArray(parsed.prompts) && parsed.prompts.length > 0) {
+        return parsed;
+      }
+      return null;
+    }
+
+    function copyTextSafely(text, inputEl = null) {
+      if (inputEl) {
+        inputEl.value = text;
+        inputEl.focus();
+        inputEl.select();
+        try {
+          inputEl.setSelectionRange(0, text.length);
+        } catch (e) {}
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(() => {
+          const ok = document.execCommand("copy");
+          if (!ok) throw new Error("Copy failed");
+        });
+      }
+
+      return new Promise((resolve, reject) => {
+        try {
+          let ok = false;
+          if (inputEl) {
+            ok = document.execCommand("copy");
+          } else {
+            const tmp = document.createElement("textarea");
+            tmp.value = text;
+            tmp.style.position = "fixed";
+            tmp.style.opacity = "0";
+            document.body.appendChild(tmp);
+            tmp.focus();
+            tmp.select();
+            ok = document.execCommand("copy");
+            document.body.removeChild(tmp);
+          }
+          if (ok) resolve();
+          else reject(new Error("execCommand failed"));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function isEphemeralPreviewOrigin() {
+      const proto = window.location.protocol;
+      const href = window.location.href;
+      return (
+        proto === "file:" ||
+        proto === "blob:" ||
+        proto === "about:" ||
+        proto === "data:" ||
+        href.includes("usercontent") ||
+        href.includes("webcontainer") ||
+        href.includes("srcdoc")
+      );
+    }
+
+    function buildShareableUrl() {
+      const encoded = encodeDeckPayload();
+      const customBaseInput = document.getElementById("hosted-base-url");
+      const customBase = customBaseInput ? customBaseInput.value.trim().split("#")[0] : "";
+      if (customBase) {
+        return `${customBase}#deck=${encoded}`;
+      }
+      const baseUrl = window.location.href.split("#")[0];
+      return `${baseUrl}#deck=${encoded}`;
+    }
+
+    function refreshSharePreview() {
+      const urlBox = document.getElementById("share-url-box");
+      const warnEl = document.getElementById("share-url-warning");
+      const hostedWrap = document.getElementById("hosted-base-wrap");
+      const customBaseInput = document.getElementById("hosted-base-url");
+      if (!urlBox) return;
+
+      const ephemeral = isEphemeralPreviewOrigin();
+      if (hostedWrap) {
+        hostedWrap.classList.toggle("hidden", !ephemeral);
+      }
+
+      const hasCustomBase = customBaseInput && customBaseInput.value.trim().length > 0;
+      const fullUrl = buildShareableUrl();
+      urlBox.value = fullUrl;
+
+      if (warnEl) {
+        if (ephemeral && !hasCustomBase) {
+          warnEl.classList.remove("hidden");
+          warnEl.innerHTML = `
+            <p class="font-bold text-amber-300"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Why the link showed "File Not Found":</p>
+            <p>You are currently running inside a temporary preview sandbox (<code class="text-sky-300">${escapeHtml(window.location.origin || window.location.protocol)}</code>) that only exists in your own browser tab—so opening that link elsewhere gives a 404 / File Not Found error.</p>
+            <p><strong>How to share with teammates:</strong> Click <strong>Option 1 (Download Updated trial_dive.html)</strong> and send the file directly (or upload it free to <strong>Netlify Drop / GitHub Pages</strong>), then paste that live URL into the box above to generate a working <code class="text-sky-300">#deck=</code> link!</p>
+          `;
+        } else {
+          warnEl.classList.add("hidden");
+        }
+      }
+    }
+
+    function exportBase64() {
+      const box = document.getElementById("share-b64-box");
+      if (!box) return;
+      const code = encodeDeckPayload();
+      copyTextSafely(code, box)
+        .then(() => showToast("Deck code generated and copied!", "success"))
+        .catch(() => showToast("Deck code generated in box—press Ctrl/Cmd+C to copy.", "info"));
+    }
+
+    function importBase64() {
+      const box = document.getElementById("share-b64-box");
+      if (!box || !box.value.trim()) {
+        showToast("Paste a Base64 deck code first.", "error");
+        return;
+      }
+      try {
+        let rawVal = box.value.trim();
+        if (rawVal.includes("#deck=")) {
+          rawVal = rawVal.split("#deck=")[1];
+        }
+        const parsed = decodeDeckPayload(rawVal);
+        if (!parsed) throw new Error("Invalid");
+        caseTitle = parsed.caseTitle || DEFAULT_CASE_TITLE;
+        promptsDeck = parsed.prompts;
+        selectedEditorIdx = 0;
+        saveDeckToStorage();
+        syncAllUI();
+        refreshSharePreview();
+        showToast("Imported custom deck successfully!", "success");
+      } catch (e) {
+        showToast("Invalid deck code. Please check and try again.", "error");
+      }
+    }
+
+    function copyShareableLink() {
+      const urlBox = document.getElementById("share-url-box");
+      const fullUrl = buildShareableUrl();
+      refreshSharePreview();
+
+      try {
+        history.replaceState(null, "", `#deck=${encodeDeckPayload()}`);
+      } catch (e) {}
+
+      copyTextSafely(fullUrl, urlBox)
+        .then(() => showToast("Shareable URL copied to clipboard!", "success"))
+        .catch(() => showToast("URL ready in the box—press Ctrl/Cmd+C to copy!", "info"));
+    }
+
+    function downloadBakedHTML() {
+      let html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const safeTitle = JSON.stringify(caseTitle);
+      const safePrompts = JSON.stringify(promptsDeck, null, 2);
+
+      html = html.replace(
+        /const DEFAULT_CASE_TITLE = [\s\S]*?;\n/,
+        `const DEFAULT_CASE_TITLE = ${safeTitle};\n`
+      );
+      html = html.replace(
+        /const DEFAULT_PROMPTS = \[[\s\S]*?\n    \];/,
+        `const DEFAULT_PROMPTS = ${safePrompts};`
+      );
+
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "trial_dive.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded updated trial_dive.html!", "success");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.addEventListener("hashchange", () => loadDeckFromUrlHash(true));
+    window.addEventListener("DOMContentLoaded", loadInitialData);
+  </script>
+</body>
+</html>
